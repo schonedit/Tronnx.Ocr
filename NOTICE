@@ -13,9 +13,16 @@ licensed under the Apache License, Version 2.0:
 
 The models were converted from PaddlePaddle format to ONNX; the weights are unmodified.
 
+This product includes the DejaVu Sans font (Tronnx.Ocr.Pdf, used for the invisible
+text layer; subsets are embedded into generated PDFs). Copyright (c) 2003 by Bitstream, Inc.
+All Rights Reserved. Bitstream Vera is a trademark of Bitstream, Inc. DejaVu changes are in
+the public domain. Licensed under the Bitstream Vera license, see licenses/DejaVu-LICENSE.txt.
+
 Third-party libraries (referenced as NuGet dependencies, not redistributed in source):
   - Microsoft.ML.OnnxRuntime — MIT License, Copyright (c) Microsoft Corporation
   - SkiaSharp — MIT License, Copyright (c) Microsoft Corporation / .NET Foundation
+  - PdfPig — Apache License 2.0, Copyright (c) UglyToad and contributors
+  - PDFium (bblanchon.PDFium.*) — BSD-3-Clause / Apache License 2.0, Copyright (c) The PDFium Authors
 
 "Tronnx" is a name used by Edit Schönperger to identify the official packages of this
 project. The Apache License does not grant permission to use this name (Section 6).

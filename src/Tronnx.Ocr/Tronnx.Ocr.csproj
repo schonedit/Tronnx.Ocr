@@ -1,17 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Ez az a csomag, amit a felhasználók telepítenek: mag + latin modellek + CPU-s ONNX Runtime
+  <!-- Ez az a csomag, amit a felhasználók telepítenek: mag + latin modellek + PDF + CPU-s ONNX Runtime
        + a Skia natív könyvtárai Linuxra is. "Csak működjön" élmény, egyetlen PackageReference. -->
   <PropertyGroup>
     <PackageId>Tronnx.Ocr</PackageId>
     <RootNamespace>Tronnx.Ocr</RootNamespace>
-    <Description>Fast, fully offline OCR for .NET on ONNX Runtime (PP-OCRv5). Cross-platform (Windows, Linux, macOS), no native OpenCV. Reads 32 Latin-script languages including Hungarian. Searchable PDF and highlighting coming in 2.0.</Description>
+    <Description>Fast, fully offline OCR for .NET on ONNX Runtime (PP-OCRv5). Cross-platform (Windows, Linux, macOS), no native OpenCV. Reads 32 Latin-script languages including Hungarian. Searchable PDF from images or scanned PDFs, with highlighting.</Description>
     <PackageTags>ocr;onnx;onnxruntime;offline-ocr;text-recognition;text-detection;paddleocr;pp-ocrv5;searchable-pdf;hungarian;magyar</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Tronnx.Ocr.Core/Tronnx.Ocr.Core.csproj" />
     <ProjectReference Include="../Tronnx.Ocr.Models.Latin/Tronnx.Ocr.Models.Latin.csproj" />
+    <ProjectReference Include="../Tronnx.Ocr.Pdf/Tronnx.Ocr.Pdf.csproj" />
   </ItemGroup>
 
   <ItemGroup>

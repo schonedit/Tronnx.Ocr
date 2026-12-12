@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Tronnx.Ocr;
 using Tronnx.Ocr.Imaging;
 using Tronnx.Ocr.Models;
+using Tronnx.Ocr.Pdf;
 
 // Használat:
 //   tronnx-ocr <kép>                  → szöveg kiírása
@@ -11,6 +12,9 @@ using Tronnx.Ocr.Models;
 //   tronnx-ocr <kép> --parallel 6     → 6 köteg párhuzamosan (alap: 1 = soros; 0 = ahány logikai processzor)
 //   tronnx-ocr <kép> --batch 2        → sorok modellhívásonként (alap: 4)
 //   tronnx-ocr <kép> --quiet          → csak a felismert szöveg (pl. fájlba irányításhoz)
+//   tronnx-ocr <kép> --out szoveg.txt → a felismert szöveg UTF-8 fájlba (konzolbeállítástól független)
+//   tronnx-ocr <kép|pdf> --pdf ki.pdf → kereshető PDF (képből újat, PDF-ből a szkennelt oldalakat OCR-ezi)
+//   tronnx-ocr <kép> --pdf ki.pdf --highlight "szerződés,12 345" → kiemelt kifejezések (vesszővel elválasztva)
 
 // Windows-konzolon az alapértelmezett kódlap nem UTF-8 (magyar rendszeren CP852/CP1250),
 // ezért az ékezetek "HajdĂş" formában jelennének meg. A felismert szöveg ettől még helyes.
@@ -18,11 +22,19 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 if (args.Length == 0)
 {
-    Console.WriteLine("usage: tronnx-ocr <image> [--boxes] [--bench N] [--threads N] [--parallel N] [--batch N] [--det-size N] [--quiet]");
+    Console.WriteLine("usage: tronnx-ocr <image> [--boxes] [--bench N] [--threads N] [--parallel N] [--batch N] [--det-size N] [--quiet] [--out FILE] [--pdf FILE] [--highlight \"a,b\"]");
     return 1;
 }
 
 string path = args[0];
+if (!File.Exists(path))
+{
+    Console.WriteLine($"File not found: {path}");
+    return 1;
+}
+string? outPath = StrArg("--out");
+string? pdfPath = StrArg("--pdf");
+string? highlightArg = StrArg("--highlight");
 bool showBoxes = args.Contains("--boxes");
 bool quiet = args.Contains("--quiet");
 int bench = IntArg("--bench", 0);
@@ -37,6 +49,26 @@ var options = new OcrEngineOptions
 var sw = Stopwatch.StartNew();
 using var engine = OcrEngine.Create(new LatinModelPack(), options);
 Log($"Models loaded in {sw.ElapsedMilliseconds} ms ({engine.Models.Name})");
+
+if (pdfPath != null)
+{
+    sw.Restart();
+    PdfOcrResult pdf;
+    if (Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+    {
+        pdf = PdfOcr.MakeSearchable(engine, path, pdfPath);
+    }
+    else
+    {
+        var targets = highlightArg?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        pdf = PdfOcr.CreateFromImages(engine, new[] { path }, pdfPath, highlight: targets);
+    }
+    if (outPath != null) File.WriteAllText(outPath, pdf.Text, new System.Text.UTF8Encoding(false));
+    else if (quiet) Console.WriteLine(pdf.Text);
+    int skipped = pdf.Pages.Count(pg => pg.SkippedExistingText);
+    Log($"PDF written to {pdfPath} in {sw.ElapsedMilliseconds} ms: {pdf.Pages.Count} pages ({skipped} already had text), {pdf.Highlights} highlighted words");
+    return 0;
+}
 
 sw.Restart();
 BgrImage image = ImageLoader.Load(path);
@@ -66,6 +98,11 @@ if (showBoxes)
         Console.WriteLine($"{line.Confidence:F2}  [{b.Left:F0},{b.Top:F0} {b.Width:F0}x{b.Height:F0} {b.AngleDegrees:F1}°]  {line.Text}");
     }
 }
+else if (outPath != null)
+{
+    File.WriteAllText(outPath, page.Text, new System.Text.UTF8Encoding(false));
+    Log($"Text written to {outPath}");
+}
 else
 {
     Console.WriteLine(page.Text);
@@ -78,6 +115,12 @@ return 0;
 void Log(string message)
 {
     if (!quiet) Console.WriteLine(message);
+}
+
+string? StrArg(string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
 int IntArg(string name, int fallback)

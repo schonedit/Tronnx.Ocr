@@ -11,3 +11,4 @@ artifacts/
 
 # A modellek letöltéssel kerülnek ide (tools/download-models.*), nem a gitbe.
 src/Tronnx.Ocr.Models.Latin/models/
+tests/Tronnx.Ocr.Tests/assets/private/

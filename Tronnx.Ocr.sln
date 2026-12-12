@@ -19,12 +19,18 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tronnx.Ocr.Cli", "samples\T
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tronnx.Ocr.Tests", "tests\Tronnx.Ocr.Tests\Tronnx.Ocr.Tests.csproj", "{E594ABBB-C8B3-45B4-964F-38CFBE0345CB}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tronnx.Ocr.Pdf", "src\Tronnx.Ocr.Pdf\Tronnx.Ocr.Pdf.csproj", "{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98}.Release|Any CPU.Build.0 = Release|Any CPU
 		{ECEFA31F-84D0-4255-89CE-9DE1A9EB1009}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{ECEFA31F-84D0-4255-89CE-9DE1A9EB1009}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ECEFA31F-84D0-4255-89CE-9DE1A9EB1009}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -47,6 +53,7 @@ Global
 		{E594ABBB-C8B3-45B4-964F-38CFBE0345CB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{DA3EB5B7-0C97-4CD9-B283-B7E67CC9EC98} = {AD6BC12A-4938-4A7F-8E82-9F2D3F2146D8}
 		{ECEFA31F-84D0-4255-89CE-9DE1A9EB1009} = {AD6BC12A-4938-4A7F-8E82-9F2D3F2146D8}
 		{8D54461A-7425-429F-B37F-0F141514C3F5} = {AD6BC12A-4938-4A7F-8E82-9F2D3F2146D8}
 		{AEDD7B14-772E-4656-9A7F-43886F62D872} = {AD6BC12A-4938-4A7F-8E82-9F2D3F2146D8}

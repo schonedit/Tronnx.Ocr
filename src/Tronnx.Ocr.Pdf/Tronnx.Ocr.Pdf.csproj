@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Tronnx.Ocr.Pdf</PackageId>
+    <RootNamespace>Tronnx.Ocr.Pdf</RootNamespace>
+    <Description>Searchable PDF and highlighting for Tronnx.Ocr: images or scanned PDFs in, PDF with an invisible, selectable and searchable text layer out. Full Unicode (incl. Hungarian ő/ű) via an embedded font subset. Apache 2.0, no AGPL dependencies.</Description>
+    <PackageTags>ocr;pdf;searchable-pdf;pdf-ocr;highlight;pdfium;pdfpig;hungarian;magyar</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Tronnx.Ocr.Core/Tronnx.Ocr.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PDF olvasás/írás: PdfPig (Apache 2.0). A PDFsharp 6.5+ AGPL, ezért nem azt használjuk. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <!-- PDF-oldalak képpé alakítása: a PDFium natív könyvtára (BSD/Apache), saját P/Invoke-kal.
+         Nem a PDFtoImage csomagot használjuk, mert az SkiaSharp 4-et követel (mi 3-at). -->
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="152.0.7961" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="152.0.7961" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="152.0.7961" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A láthatatlan szövegréteg betűtípusa: DejaVu Sans (Bitstream Vera licenc, terjeszthető).
+         Csak a ténylegesen használt karakterek kerülnek a PDF-be (subset). -->
+    <EmbeddedResource Include="fonts/DejaVuSans.ttf" LogicalName="Tronnx.Pdf.DejaVuSans.ttf" />
+    <None Include="fonts/DejaVu-LICENSE.txt" Pack="true" PackagePath="\licenses\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tronnx.Ocr.Tests" />
+  </ItemGroup>
+
+</Project>
