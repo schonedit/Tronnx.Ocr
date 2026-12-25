@@ -128,6 +128,53 @@ public class PdfTests : IClassFixture<EngineFixture>
     }
 
     [Fact]
+    public void MakeSearchable_HighlightsScannedPage()
+    {
+        byte[] scanned;
+        using (var builder = new PdfDocumentBuilder())
+        {
+            var page = builder.AddPage(595, 200);
+            page.AddPng(File.ReadAllBytes("assets/hu_test.png"), new PdfRectangle(0, 0, 595, 200));
+            scanned = builder.Build();
+        }
+
+        using var input = new MemoryStream(scanned);
+        using var output = new MemoryStream();
+        var result = PdfOcr.MakeSearchable(_engine, input, output, highlight: new[] { "szerződése", "12 345" });
+
+        Assert.Equal(3, result.Highlights);
+        // A kiemelt oldal kép + szövegréteg lett: továbbra is kereshető, és ugyanakkora.
+        Assert.Contains("TiszteltÜgyfelünk!", PageTextNoSpaces(output.ToArray()));
+        using var doc = PdfDocument.Open(output.ToArray());
+        Assert.Equal(595, doc.GetPage(1).Width, 0);
+        Assert.Equal(200, doc.GetPage(1).Height, 0);
+    }
+
+    [Fact]
+    public void MakeSearchable_HighlightsDigitalPageUnderTheText()
+    {
+        byte[] digital;
+        using (var builder = new PdfDocumentBuilder())
+        {
+            var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+            var page = builder.AddPage(595, 842);
+            page.AddText("This page already has a real text layer, no OCR needed.", 12, new PdfPoint(50, 700), font);
+            digital = builder.Build();
+        }
+
+        using var input = new MemoryStream(digital);
+        using var output = new MemoryStream();
+        var result = PdfOcr.MakeSearchable(_engine, input, output, highlight: new[] { "real text" });
+
+        Assert.True(result.Pages[0].SkippedExistingText);   // nem OCR-eztük, nem lett belőle kép
+        Assert.Equal(2, result.Highlights);
+        using var doc = PdfDocument.Open(output.ToArray());
+        var outPage = doc.GetPage(1);
+        Assert.Contains("alreadyhasarealtextlayer", PageTextNoSpaces(output.ToArray()));
+        Assert.True(outPage.Paths.Count(p => p.IsFilled) >= 2, "expected the highlight rectangles");
+    }
+
+    [Fact]
     public void Highlighter_MatchesInsideWords_CaseInsensitive_AccentSensitive()
     {
         var box = new Quad(new(0, 0), new(10, 0), new(10, 10), new(0, 10));

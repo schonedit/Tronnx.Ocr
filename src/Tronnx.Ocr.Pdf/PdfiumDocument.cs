@@ -44,9 +44,10 @@ internal sealed class PdfiumDocument : IDisposable
 
     /// <summary>
     /// Az oldal képpé alakítása <paramref name="dpi"/> felbontással, fehér háttérrel, és a
-    /// pixel → PDF-koordináta leképezés (a PDFium a CropBoxot és a /Rotate-et is figyelembe veszi).
+    /// pixel → PDF-koordináta leképezés (a PDFium a CropBoxot és a /Rotate-et is figyelembe veszi),
+    /// valamint az oldal megjelenített mérete pontban (elforgatás után).
     /// </summary>
-    public (BgrImage Image, PageTransform Transform) Render(int pageIndex, int dpi)
+    public (BgrImage Image, PageTransform Transform, double WidthPt, double HeightPt) Render(int pageIndex, int dpi)
     {
         lock (Sync)
         {
@@ -56,8 +57,9 @@ internal sealed class PdfiumDocument : IDisposable
             try
             {
                 double scale = dpi / 72.0;
-                int w = (int)Math.Round(FPDF_GetPageWidthF(page) * scale);
-                int h = (int)Math.Round(FPDF_GetPageHeightF(page) * scale);
+                double widthPt = FPDF_GetPageWidthF(page), heightPt = FPDF_GetPageHeightF(page);
+                int w = (int)Math.Round(widthPt * scale);
+                int h = (int)Math.Round(heightPt * scale);
                 double shrink = Math.Min(1.0, (double)MaxPixelSide / Math.Max(w, h));
                 w = Math.Max(1, (int)(w * shrink));
                 h = Math.Max(1, (int)(h * shrink));
@@ -81,7 +83,7 @@ internal sealed class PdfiumDocument : IDisposable
                     FPDF_DeviceToPage(page, 0, 0, w, h, 0, 0, h, out double yx, out double yy);
                     var transform = new PageTransform(ox, oy, (xx - ox) / w, (xy - oy) / w, (yx - ox) / h, (yy - oy) / h);
 
-                    return (image, transform);
+                    return (image, transform, widthPt, heightPt);
                 }
                 finally
                 {

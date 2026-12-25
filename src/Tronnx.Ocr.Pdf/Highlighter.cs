@@ -10,8 +10,9 @@ namespace Tronnx.Ocr.Pdf;
 /// benne kell lennie a megfelelő OCR-szóban (így a „Bihar" megtalálja a „Hajdú-Bihar"-t is), több szavas
 /// kifejezésnél a szavaknak egymás után kell következniük.
 ///
-/// A kiemelést a képbe „égetjük": a PdfPig nem tud átlátszó rajzolást, és szkennelt oldalnál a kép
+/// Szkennelt oldalon a kiemelést a képbe „égetjük": a PdfPig nem tud átlátszó rajzolást, és a kép
 /// úgyis mindent eltakarna. Szorzó keveréssel festünk sárgára, így a fekete betű fekete marad.
+/// Szöveges PDF-oldalon a sárga téglalap az eredeti tartalom alá kerül (lásd PdfOcr).
 /// </summary>
 internal sealed class Highlighter
 {
@@ -30,12 +31,21 @@ internal sealed class Highlighter
 
     public bool IsEmpty => _targets.Count == 0;
 
-    /// <summary>A találatok szódobozai (egy kifejezés több szóból is állhat).</summary>
+    /// <summary>A találatok szódobozai az OCR-eredményben (egy kifejezés több szóból is állhat).</summary>
     public List<Quad> FindMatches(OcrPage page)
     {
         var words = page.Words.ToList();
-        var normalized = words.Select(w => Normalize(w.Text)).ToArray();
-        var hits = new List<Quad>();
+        return FindMatchIndices(words.Select(w => w.Text).ToList()).Select(i => words[i].Box).ToList();
+    }
+
+    /// <summary>
+    /// Mely szavak (indexek, olvasási sorrendben) tartoznak valamelyik keresett kifejezéshez.
+    /// Bármilyen szólistán működik: OCR-eredményen és egy PDF meglévő szövegrétegén is.
+    /// </summary>
+    public List<int> FindMatchIndices(IReadOnlyList<string> words)
+    {
+        var normalized = words.Select(Normalize).ToArray();
+        var hits = new List<int>();
         var used = new bool[words.Count];
 
         for (int i = 0; i < words.Count; i++)
@@ -52,7 +62,7 @@ internal sealed class Highlighter
                 {
                     if (used[i + k]) continue;
                     used[i + k] = true;
-                    hits.Add(words[i + k].Box);
+                    hits.Add(i + k);
                 }
             }
         }

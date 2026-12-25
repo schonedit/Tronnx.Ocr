@@ -15,7 +15,8 @@ using Tronnx.Ocr.Pdf;
 //   tronnx-ocr <kép> --quiet          → csak a felismert szöveg (pl. fájlba irányításhoz)
 //   tronnx-ocr <kép> --out szoveg.txt → a felismert szöveg UTF-8 fájlba (konzolbeállítástól független)
 //   tronnx-ocr <kép|pdf> --pdf ki.pdf → kereshető PDF (képből újat, PDF-ből a szkennelt oldalakat OCR-ezi)
-//   tronnx-ocr <kép> --pdf ki.pdf --highlight "szerződés,12 345" → kiemelt kifejezések (vesszővel elválasztva)
+//   tronnx-ocr <kép|pdf> --pdf ki.pdf --highlight 'szerződés,12 345' → kiemelt kifejezések (vesszővel elválasztva;
+//                                     PowerShellben egyszeres idézőjellel, ha $ is van benne: '$21.00')
 
 // Windows-konzolon az alapértelmezett kódlap nem UTF-8 (magyar rendszeren CP852/CP1250),
 // ezért az ékezetek "HajdĂş" formában jelennének meg. A felismert szöveg ettől még helyes.
@@ -55,16 +56,10 @@ Log($"Models loaded in {sw.ElapsedMilliseconds} ms ({engine.Models.Name})");
 if (pdfPath != null)
 {
     sw.Restart();
-    PdfOcrResult pdf;
-    if (Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
-    {
-        pdf = PdfOcr.MakeSearchable(engine, path, pdfPath);
-    }
-    else
-    {
-        var targets = highlightArg?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        pdf = PdfOcr.CreateFromImages(engine, new[] { path }, pdfPath, highlight: targets);
-    }
+    var targets = highlightArg?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    PdfOcrResult pdf = Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)
+        ? PdfOcr.MakeSearchable(engine, path, pdfPath, highlight: targets)
+        : PdfOcr.CreateFromImages(engine, new[] { path }, pdfPath, highlight: targets);
     if (outPath != null) File.WriteAllText(outPath, pdf.Text, new System.Text.UTF8Encoding(false));
     else if (quiet) Console.WriteLine(pdf.Text);
     int skipped = pdf.Pages.Count(pg => pg.SkippedExistingText);

@@ -1,0 +1,22 @@
+# Changelog
+
+## 2.0.0
+
+A complete rewrite of the 1.x proof of concept.
+
+### New
+- PP-OCRv5 models: detection plus Latin-script recognition for 32 languages, including Hungarian with ő/ű.
+- Runs on Windows, Linux (including Docker) and macOS, with no native OpenCV dependency. The geometry is written in C#.
+- `OcrEngine` returns lines and words, each with a rotated bounding box and a confidence score, plus per-step timings.
+- Lines with low confidence are re-read with horizontal stretching, which fixes dropped letters on dense or bold scans.
+- `Tronnx.Ocr.Pdf`:
+  - creates a searchable PDF from images, or makes an existing scanned PDF searchable;
+  - adds an invisible Unicode text layer with correct word spacing;
+  - highlights search terms on scanned and digital pages.
+- `IOcrModelPack` lets you plug in your own or future language models.
+- Licensed under Apache 2.0, with no AGPL dependencies.
+
+### Compatibility
+- `TronnxOCR.GetText`, `ToSearchablePdf`, `GetTextAndPdf` and `GetHighlightedPdf` keep their 1.x signatures.
+- Target framework: .NET 8.
+- The models are no longer extracted to temporary files at startup.

@@ -8,12 +8,12 @@ Fast, fully offline OCR for .NET, built on ONNX Runtime and the PP-OCRv5 models.
 - **Detailed results.** Each line and word comes with a rotated bounding box and a confidence score.
 - **Searchable PDF** from images or scanned PDFs, with an invisible text layer that supports full Unicode (including Hungarian ő/ű) and optional highlighting of search terms.
 
-> **2.0 preview:** This is a rewrite of the 1.x proof of concept. The 1.x `TronnxOCR.GetText()` API is kept for compatibility.
+> **2.0** is a complete rewrite of the 1.x proof of concept. The 1.x `TronnxOCR` API is kept for compatibility. See the [changelog](CHANGELOG.md).
 
 ## Install
 
 ```
-dotnet add package Tronnx.Ocr --prerelease
+dotnet add package Tronnx.Ocr
 ```
 
 ## Usage
@@ -41,8 +41,9 @@ using Tronnx.Ocr.Pdf;
 var result = PdfOcr.CreateFromImages(engine, new[] { "page1.jpg", "page2.jpg" }, "out.pdf",
     highlight: new[] { "invoice", "12 345" });
 
-// Scanned PDF → searchable PDF (pages that already have text are kept as they are)
-PdfOcr.MakeSearchable(engine, "scan.pdf", "scan-searchable.pdf");
+// Scanned PDF → searchable PDF (pages that already have text are kept as they are),
+// highlighting works on scanned and on digital pages
+PdfOcr.MakeSearchable(engine, "scan.pdf", "scan-searchable.pdf", highlight: new[] { "invoice" });
 ```
 
 1.x-style code still works, including `ToSearchablePdf`, `GetTextAndPdf` and `GetHighlightedPdf`:
@@ -63,6 +64,13 @@ var options = new OcrEngineOptions
 };
 ```
 
+## Known limitations
+
+- Highlights are drawn as opaque yellow: on scanned pages they are burned into the page image, on digital pages they are drawn underneath the text.
+- The invisible text layer is horizontal. On skewed scans and on pages with `/Rotate` 90/270 it may not follow the line exactly. Search and copy still work.
+- Vertical text, multi-column reading order and upside-down scans are not handled yet.
+- The bundled Latin model sometimes confuses Hungarian ő/ű with ö/ü. A fine-tuned Hungarian model is planned for Tronnx.Ocr.Pro.
+
 ## Building from source
 
 ```
@@ -78,6 +86,7 @@ dotnet run --project samples/Tronnx.Ocr.Cli -- path/to/image.png --bench 10
 - [x] Word-level boxes
 - [x] Searchable PDF and highlighting (`Tronnx.Ocr.Pdf`)
 - [x] PDF input (OCR of scanned PDFs)
+- [x] Highlighting on scanned and digital PDF pages
 - [ ] **Tronnx.Ocr.Pro** (commercial): a fine-tuned Hungarian model with higher accuracy on ő/ű, GPU acceleration, more European language packs, and priority support
 
 ## License

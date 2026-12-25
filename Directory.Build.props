@@ -9,7 +9,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>2.0.0-preview.1</Version>
+    <Version>2.0.0</Version>
+    <PackageReleaseNotes>2.0.0: complete rewrite on PP-OCRv5 (32 Latin-script languages incl. Hungarian), cross-platform without OpenCV, word boxes, searchable PDF from images and scanned PDFs, highlighting. The 1.x TronnxOCR API is kept. See https://github.com/schonedit/Tronnx.Ocr/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Edit Schönperger</Authors>
     <Company>Edit Schönperger</Company>
     <Copyright>Copyright © 2025-2026 Edit Schönperger</Copyright>
