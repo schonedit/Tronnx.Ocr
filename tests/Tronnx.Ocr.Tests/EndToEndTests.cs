@@ -51,6 +51,19 @@ public class EndToEndTests : IClassFixture<EngineFixture>
     }
 
     [Fact]
+    public void RetriesSqueezedLines()
+    {
+        // Szintetikus „rossz szken": félkövér, vastagított, keskenyre összenyomott sorok zajjal.
+        // Újrapróba nélkül a modell itt betűk tucatjait ejti ki (Pythonban mérve: 70% karakterhiba).
+        var page = _engine.Recognize("assets/hu_dense.png");
+        Assert.Contains("Kérjük, hogy a szerződés módosítását legkésőbb péntekig küldje vissza,", page.Text);
+        Assert.Contains("reorganized by client surname rather than by project number. Active", page.Text);
+
+        using var noRetry = OcrEngine.Create(new LatinModelPack(), new OcrEngineOptions { RetryConfidenceThreshold = 0 });
+        Assert.DoesNotContain("Kérjük, hogy a szerződés módosítását legkésőbb péntekig küldje vissza,", noRetry.Recognize("assets/hu_dense.png").Text);
+    }
+
+    [Fact]
     public void ProducesWordBoxesInsideLineBoxes()
     {
         var page = _engine.Recognize("assets/hu_test.png");

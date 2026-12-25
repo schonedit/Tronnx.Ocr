@@ -12,7 +12,7 @@ namespace Tronnx.Ocr.Recognition;
 internal sealed class CtcTextRecognizer : IDisposable
 {
     private const int MinBatchWidth = 320;     // a PaddleOCR is legalább 320 széles bemenettel fut
-    private const int MaxLineWidth = 3200;     // ennél hosszabb sort vízszintesen összenyomunk
+    private const int MaxLineWidth = 4800;     // ennél hosszabb sort vízszintesen összenyomunk (újrapróbánál is elég)
 
     private readonly InferenceSession _session;
     private readonly string _inputName;
@@ -21,6 +21,8 @@ internal sealed class CtcTextRecognizer : IDisposable
     private readonly int _height;
     private readonly int _batchSize;
     private readonly int _parallelism;
+    private readonly float _retryThreshold;
+    private readonly float _retryStretch;
 
     public CtcTextRecognizer(InferenceSession session, IReadOnlyList<string> dictionary, OcrEngineOptions options, int parallelism)
     {
@@ -29,6 +31,8 @@ internal sealed class CtcTextRecognizer : IDisposable
         _outputName = session.OutputMetadata.Keys.First();
         _batchSize = Math.Max(1, options.RecognitionBatchSize);
         _parallelism = Math.Max(1, parallelism);
+        _retryThreshold = options.RetryConfidenceThreshold;
+        _retryStretch = Math.Max(1f, options.RetryStretch);
 
         var inDims = session.InputMetadata[_inputName].Dimensions; // [-1, 3, 48, -1]
         _height = inDims.Length == 4 && inDims[2] > 0 ? inDims[2] : 48;
@@ -53,14 +57,49 @@ internal sealed class CtcTextRecognizer : IDisposable
         if (boxes.Count == 0)
             return results;
 
-        // Célszélesség soronként (arányt tartva 48 px magasra). Rendezés szélesség szerint,
-        // hogy egy kötegbe hasonló hosszú sorok kerüljenek → kevesebb üres kitöltés.
+        RunAll(image, boxes, Widths(boxes, 1f), results);
+
+        // Újrapróba: a hosszú, sűrűn szedett soroknál (keskeny vagy félkövér betű, rossz szken) 48 px
+        // magasra méretezve karakterenként túl kevés CTC-időlépés jut, és a modell betűket ejt ki
+        // („Payment terms: Net 30 days…" → „Pameay oys."). Ilyenkor alacsony a bizonyosság.
+        // Ezeket a sorokat vízszintesen nyújtva újra felismerjük, és a jobbik eredményt tartjuk meg.
+        // Mérés: egy szkennelt számlán 12,4% → 0%, egy memón 38,6% → 0% karakterhiba; a jó
+        // minőségű oldalakon nincs ilyen sor, ott nem kerül plusz időbe.
+        if (_retryThreshold > 0)
+        {
+            var low = new List<int>();
+            for (int i = 0; i < results.Length; i++)
+                if (results[i].Confidence < _retryThreshold)
+                    low.Add(i);
+
+            if (low.Count > 0)
+            {
+                var retryBoxes = low.Select(i => boxes[i]).ToArray();
+                var retried = new OcrLine[retryBoxes.Length];
+                RunAll(image, retryBoxes, Widths(retryBoxes, _retryStretch), retried);
+                for (int k = 0; k < low.Count; k++)
+                    if (retried[k].Confidence > results[low[k]].Confidence)
+                        results[low[k]] = retried[k];
+            }
+        }
+        return results;
+    }
+
+    /// <summary>Célszélesség soronként: arányt tartva 48 px magasra, <paramref name="stretch"/>-szer nyújtva.</summary>
+    private int[] Widths(IReadOnlyList<Quad> boxes, float stretch)
+    {
         var widths = new int[boxes.Count];
         for (int i = 0; i < boxes.Count; i++)
         {
             float h = MathF.Max(1f, boxes[i].Height);
-            widths[i] = Math.Clamp((int)MathF.Ceiling(_height * boxes[i].Width / h), 8, MaxLineWidth);
+            widths[i] = Math.Clamp((int)MathF.Ceiling(_height * boxes[i].Width / h * stretch), 8, MaxLineWidth);
         }
+        return widths;
+    }
+
+    private void RunAll(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, OcrLine[] results)
+    {
+        // Rendezés szélesség szerint, hogy egy kötegbe hasonló hosszú sorok kerüljenek → kevesebb kitöltés.
         var order = Enumerable.Range(0, boxes.Count).OrderBy(i => widths[i]).ToArray();
 
         if (_parallelism == 1)
@@ -70,7 +109,7 @@ internal sealed class CtcTextRecognizer : IDisposable
                 int n = Math.Min(_batchSize, order.Length - start);
                 RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results);
             }
-            return results;
+            return;
         }
 
         // Párhuzamos mód: a munkamenet 1 szálon fut, a párhuzamosság a sorok között van.
@@ -93,7 +132,6 @@ internal sealed class CtcTextRecognizer : IDisposable
                 int n = Math.Min(size, order.Length - start);
                 RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results);
             });
-        return results;
     }
 
     private void RecognizeBatch(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, ReadOnlySpan<int> batch, OcrLine[] results)

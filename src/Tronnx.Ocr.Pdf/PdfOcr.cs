@@ -9,9 +9,9 @@ namespace Tronnx.Ocr.Pdf;
 /// <summary>
 /// Kereshető PDF készítése. Két bemenet:
 /// <list type="bullet">
-/// <item><see cref="CreateFromImages"/>: képek (szkennelt oldalak, fotók) → oldalanként egy kép + láthatatlan szövegréteg,
+/// <item><c>CreateFromImages</c>: képek (szkennelt oldalak, fotók) → oldalanként egy kép + láthatatlan szövegréteg,
 /// opcionálisan kiemelt kifejezésekkel.</item>
-/// <item><see cref="MakeSearchable"/>: meglévő PDF → az eredeti oldalak változatlanul, a szkennelt oldalakra szövegréteg kerül.</item>
+/// <item><c>MakeSearchable</c>: meglévő PDF → az eredeti oldalak változatlanul, a szkennelt oldalakra szövegréteg kerül.</item>
 /// </list>
 /// </summary>
 /// <example>

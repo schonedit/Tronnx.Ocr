@@ -26,6 +26,16 @@ public sealed class OcrEngineOptions
     /// </summary>
     public int RecognitionBatchSize { get; set; } = 4;
 
+    /// <summary>
+    /// Az ennél kisebb bizonyosságú sorokat vízszintesen nyújtva újra felismerjük (0 = kikapcsolva).
+    /// Hosszú, sűrűn szedett soroknál a modell betűket ejthet ki; ezt javítja. Jó minőségű oldalon
+    /// nincs ilyen sor, így ott nem lassít. Alap: 0,95.
+    /// </summary>
+    public float RetryConfidenceThreshold { get; set; } = 0.95f;
+
+    /// <summary>Az újrapróbánál ennyiszeresére nyújtjuk a sort vízszintesen (alap: 1,5).</summary>
+    public float RetryStretch { get; set; } = 1.5f;
+
     /// <summary>Az ennél kisebb bizonyosságú sorokat kihagyjuk az eredményből.</summary>
     public float MinLineConfidence { get; set; } = 0.5f;
 

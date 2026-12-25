@@ -39,6 +39,32 @@ public class PdfTests : IClassFixture<EngineFixture>
     }
 
     [Fact]
+    public void TextLayer_SpacesDoNotOverlapWords()
+    {
+        // Ha a szóköz belelóg a következő szóba, a PDF-olvasók egybeírják a szavakat („October14,1998"),
+        // és a több szavas keresés nem talál. Itt minden szóköznek a két szó közötti résben kell lennie.
+        using var ms = new MemoryStream();
+        PdfOcr.CreateFromImages(_engine, new[] { "assets/hu_test.png" }, ms);
+
+        using var doc = PdfDocument.Open(ms.ToArray());
+        var page = doc.GetPage(1);
+        var letters = page.Letters;
+        int spaces = 0;
+        for (int k = 1; k + 1 < letters.Count; k++)
+        {
+            if (letters[k].Value != " ") continue;
+            spaces++;
+            Assert.True(letters[k].StartBaseLine.X >= letters[k - 1].EndBaseLine.X - 0.01, $"space {k} overlaps the previous word");
+            Assert.True(letters[k + 1].StartBaseLine.X >= letters[k].EndBaseLine.X - 0.01, $"space {k} overlaps the next word");
+        }
+        Assert.True(spaces >= 10);
+
+        var words = page.GetWords().Select(w => w.Text).ToList();
+        Assert.Contains("Tisztelt", words);
+        Assert.Contains("Ügyfelünk!", words);
+    }
+
+    [Fact]
     public void CreateFromImages_PageLongSideIsA4ByDefault()
     {
         using var ms = new MemoryStream();

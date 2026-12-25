@@ -29,70 +29,112 @@ internal sealed class TextLayerWriter
     {
         page.SetTextRenderingMode(TextRenderingMode.Neither);
         foreach (var line in ocr.Lines)
-        {
-            for (int i = 0; i < line.Words.Count; i++)
-            {
-                bool last = i == line.Words.Count - 1;
-                WriteWord(page, line.Words[i], transform, trailingSpace: !last);
-            }
-        }
+            WriteLine(page, line, transform);
         page.SetTextRenderingMode(TextRenderingMode.Fill);
     }
 
-    private void WriteWord(PdfPageBuilder page, OcrWord word, PageTransform t, bool trailingSpace)
+    /// <summary>Egy szó helye a PDF-oldalon (pontban): vízszintes kiterjedés, alapvonal, magasság.</summary>
+    private readonly record struct WordSlot(string Text, double X0, double X1, double Baseline, double Height);
+
+    /// <summary>
+    /// Egy sor szavai balról jobbra. Fontos, hogy a szavak ne fedjék át egymást, és a szóköz a két szó
+    /// közötti résbe kerüljön: ha a szóköz belelóg a következő szóba, a PDF-olvasók eldobják, és a szavakat
+    /// egybeírják („October14,1998"), amitől a több szavas keresés nem talál. Az OCR szódobozai a CTC
+    /// miatt kicsit bőkezűek és összeérhetnek, ezért minden szót a következő kezdete előtt lezárunk.
+    /// </summary>
+    private void WriteLine(PdfPageBuilder page, OcrLine line, PageTransform t)
     {
-        if (string.IsNullOrWhiteSpace(word.Text))
-            return;
+        var slots = new List<WordSlot>(line.Words.Count);
+        foreach (var word in line.Words)
+        {
+            if (string.IsNullOrWhiteSpace(word.Text))
+                continue;
+            var q = word.Box;
+            var tl = t.Map(q.TopLeft);
+            var tr = t.Map(q.TopRight);
+            var bl = t.Map(q.BottomLeft);
+            double widthPt = Distance(tl, tr);
+            double heightPt = Distance(tl, bl);
+            if (widthPt < 0.5 || heightPt < 0.5)
+                continue;
 
-        var q = word.Box;
-        var tl = t.Map(q.TopLeft);
-        var tr = t.Map(q.TopRight);
-        var bl = t.Map(q.BottomLeft);
-        double widthPt = Distance(tl, tr);
-        double heightPt = Distance(tl, bl);
-        if (widthPt < 0.5 || heightPt < 0.5)
-            return;
+            // A PdfPig nem tud szöveget forgatni: a szót vízszintesen, a doboz közepére igazítva tesszük le.
+            // Kis dőlésnél (szkennelés) ez keresésnél és kijelölésnél nem zavaró.
+            var c = t.Map(q.Center);
+            slots.Add(new WordSlot(word.Text, c.X - widthPt / 2, c.X + widthPt / 2,
+                c.Y - 0.25 * heightPt,   // latin szövegnél az alapvonal kb. a doboz alsó negyedében
+                heightPt));
+        }
+        slots.Sort((a, b) => a.X0.CompareTo(b.X0));
 
-        // A PdfPig nem tud szöveget forgatni: a szót vízszintesen, a doboz közepére igazítva tesszük le.
-        // Kis dőlésnél (szkennelés) ez keresésnél és kijelölésnél nem zavaró.
-        var c = t.Map(q.Center);
-        double baselineY = c.Y - 0.25 * heightPt;  // latin szövegnél az alapvonal kb. a doboz alsó negyedében
-        double startX = c.X - widthPt / 2;
+        double? prevEnd = null;
+        WordSlot prev = default;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            var w = slots[i];
 
-        var text = word.Text + (trailingSpace ? " " : "");
+            // A szó legfeljebb a következő szó kezdete előtt egy kis résig tarthat.
+            double limit = i + 1 < slots.Count ? Math.Min(w.X1, slots[i + 1].X0 - 0.15 * w.Height) : w.X1;
+            double target = Math.Max(limit - w.X0, 0.5 * (w.X1 - w.X0));
+
+            if (prevEnd is double pe && w.X0 - pe > 0.5)
+                WriteSpace(page, pe, w.X0, prev.Baseline, prev.Height);
+
+            prevEnd = WriteWord(page, w.Text, w.X0, w.Baseline, target, w.Height);
+            prev = w;
+        }
+    }
+
+    /// <summary>A szót <paramref name="x0"/>-tól kezdve, kb. <paramref name="targetWidth"/> szélesen írja ki. Visszaadja a végét, vagy null-t, ha kimaradt.</summary>
+    private double? WriteWord(PdfPageBuilder page, string text, double x0, double baseline, double targetWidth, double heightPt)
+    {
         var runs = SplitByFont(text);
         if (runs == null)
         {
             SkippedWords++;
-            return;
+            return null;
         }
 
-        // Betűméret: a szó (szóköz nélküli) szélessége egyezzen a doboz szélességével.
+        // Betűméret: a szó szélessége egyezzen a rendelkezésre álló szélességgel.
         double unitWidth = 0;
         try
         {
             foreach (var (font, part) in runs)
                 unitWidth += Measure(page, part, 1, font);
-            if (trailingSpace)
-                unitWidth -= Measure(page, " ", 1, runs[^1].Font);
         }
         catch
         {
             SkippedWords++;   // pl. hiányzó karakter a betűtípusban
-            return;
+            return null;
         }
         if (unitWidth <= 0)
-            return;
+            return null;
 
-        double size = Math.Clamp(widthPt / unitWidth, 0.5 * heightPt, 1.6 * heightPt);
-        size = Math.Max(1, size);
+        double size = Math.Max(1, Math.Clamp(targetWidth / unitWidth, 0.4 * heightPt, 1.6 * heightPt));
 
-        double x = startX;
+        double x = x0;
         foreach (var (font, part) in runs)
         {
-            page.AddText(part, size, new PdfPoint(x, baselineY), font);
+            page.AddText(part, size, new PdfPoint(x, baseline), font);
             x += Measure(page, part, size, font);
         }
+        return x;
+    }
+
+    /// <summary>Egy szóköz pontosan a két szó közötti résbe (legfeljebb akkora, mint a rés).</summary>
+    private void WriteSpace(PdfPageBuilder page, double x0, double x1, double baseline, double heightPt)
+    {
+        var runs = SplitByFont(" ");
+        if (runs == null || runs.Count != 1)
+            return;
+        var font = runs[0].Font;
+        double unit = Measure(page, " ", 1, font);
+        if (unit <= 0)
+            return;
+        double size = Math.Min((x1 - x0) / unit, 1.6 * heightPt);
+        if (size < 1)
+            return;
+        page.AddText(" ", size, new PdfPoint(x0, baseline), font);
     }
 
     private static double Measure(PdfPageBuilder page, string text, double size, PdfDocumentBuilder.AddedFont font)

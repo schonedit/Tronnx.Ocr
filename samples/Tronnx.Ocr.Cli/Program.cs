@@ -11,6 +11,7 @@ using Tronnx.Ocr.Pdf;
 //   tronnx-ocr <kép> --threads 4      → ONNX Runtime szálak száma modellhívásonként
 //   tronnx-ocr <kép> --parallel 6     → 6 köteg párhuzamosan (alap: 1 = soros; 0 = ahány logikai processzor)
 //   tronnx-ocr <kép> --batch 2        → sorok modellhívásonként (alap: 4)
+//   tronnx-ocr <kép> --retry 0        → újrapróba kikapcsolva (alap: 0.95; a gyenge sorokat nyújtva újraolvassa)
 //   tronnx-ocr <kép> --quiet          → csak a felismert szöveg (pl. fájlba irányításhoz)
 //   tronnx-ocr <kép> --out szoveg.txt → a felismert szöveg UTF-8 fájlba (konzolbeállítástól független)
 //   tronnx-ocr <kép|pdf> --pdf ki.pdf → kereshető PDF (képből újat, PDF-ből a szkennelt oldalakat OCR-ezi)
@@ -22,7 +23,7 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 if (args.Length == 0)
 {
-    Console.WriteLine("usage: tronnx-ocr <image> [--boxes] [--bench N] [--threads N] [--parallel N] [--batch N] [--det-size N] [--quiet] [--out FILE] [--pdf FILE] [--highlight \"a,b\"]");
+    Console.WriteLine("usage: tronnx-ocr <image> [--boxes] [--bench N] [--threads N] [--parallel N] [--batch N] [--retry X] [--det-size N] [--quiet] [--out FILE] [--pdf FILE] [--highlight \"a,b\"]");
     return 1;
 }
 
@@ -43,6 +44,7 @@ var options = new OcrEngineOptions
     IntraOpThreads = IntArg("--threads", 0),
     RecognitionParallelism = IntArg("--parallel", 1),
     RecognitionBatchSize = IntArg("--batch", 4),
+    RetryConfidenceThreshold = FloatArg("--retry", 0.95f),
     DetectionMaxSideLength = IntArg("--det-size", 960),
 };
 
@@ -121,6 +123,14 @@ string? StrArg(string name)
 {
     int i = Array.IndexOf(args, name);
     return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
+
+float FloatArg(string name, float fallback)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length
+        && float.TryParse(args[i + 1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)
+        ? v : fallback;
 }
 
 int IntArg(string name, int fallback)
