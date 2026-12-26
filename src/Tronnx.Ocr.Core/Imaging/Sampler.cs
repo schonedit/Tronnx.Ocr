@@ -49,9 +49,16 @@ internal static class Sampler
     /// Ha egy célpixel több forráspixelt fed le (kicsinyítés), több almintát átlagolunk (max. 4×4),
     /// hogy a vékony betűvonalak ne „szakadjanak szét" (aliasing).
     /// </summary>
+    /// <param name="src">A forráskép (BGR).</param>
+    /// <param name="origin">A cél téglalap bal felső sarka a forrásképen.</param>
+    /// <param name="du">Egy célpixelnyi lépés vízszintesen, forráskép-koordinátában.</param>
+    /// <param name="dv">Egy célpixelnyi lépés függőlegesen, forráskép-koordinátában.</param>
+    /// <param name="dstWidth">A kimenet szélessége pixelben.</param>
+    /// <param name="dstHeight">A kimenet magassága pixelben.</param>
     /// <param name="tensor">A cél tenzor ezen elemre eső része (C×H×W, a 0. csatorna elejétől).</param>
     /// <param name="tensorWidth">A tenzor sorhossza (kötegben ez a legszélesebb elem szélessége).</param>
     /// <param name="planeSize">Egy csatorna mérete a tenzorban (tensorHeight × tensorWidth).</param>
+    /// <param name="norm">A csatornánkénti normalizálás (detektorhoz vagy felismerőhöz).</param>
     public static void SampleToChw(
         BgrImage src, OcrPoint origin, OcrPoint du, OcrPoint dv,
         int dstWidth, int dstHeight,

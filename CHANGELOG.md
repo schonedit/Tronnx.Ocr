@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1
+
+Documentation and build maintenance. There are no API or behaviour changes.
+
+- README: a quick start for scanned PDF → searchable PDF, a "when to use something else" section, and acknowledgements of the projects Tronnx.Ocr builds on.
+- XML documentation is complete (no more missing `param` warnings).
+- `tools/download-models.*` download the models from the Tronnx `models-v1` release first, with the original source as a fallback.
+- CI: GitHub Actions updated to the Node 24 versions.
+
 ## 2.0.0
 
 A complete rewrite of the 1.x proof of concept.

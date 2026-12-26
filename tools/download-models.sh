@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Letölti a PP-OCRv5 ONNX modelleket a Tronnx.Ocr.Models.Latin projekt models/ mappájába,
 # és SHA-256 ellenőrzőösszeggel ellenőrzi őket. (macOS régi bash 3.2-vel is fut.)
-# Forrás: a PaddleOCR (Apache 2.0) modelljeinek ONNX-exportja. Javaslat: töltsd fel ugyanezeket
-# a saját GitHub-repód egy "models-v1" release-ébe, és írd át a BASE_URL-t, hogy ne függj harmadik féltől.
+# Forrás: a PaddleOCR (Apache 2.0) modelljeinek ONNX-exportja, a Tronnx saját "models-v1" release-éből;
+# ha az nem elérhető, a GreatV/oar-ocr v0.3.0 release-éből (tartalék). A TRONNX_MODELS_URL felülírja mindkettőt.
 set -euo pipefail
 
-BASE_URL="${TRONNX_MODELS_URL:-https://github.com/GreatV/oar-ocr/releases/download/v0.3.0}"
+if [[ -n "${TRONNX_MODELS_URL:-}" ]]; then
+  URLS=("$TRONNX_MODELS_URL")
+else
+  URLS=("https://github.com/schonedit/Tronnx.Ocr/releases/download/models-v1"
+        "https://github.com/GreatV/oar-ocr/releases/download/v0.3.0")
+fi
 DEST="$(cd "$(dirname "$0")/.." && pwd)/src/Tronnx.Ocr.Models.Latin/models"
 mkdir -p "$DEST"
 
@@ -23,8 +28,12 @@ do
   expected="${entry##*:}"
   target="$DEST/$f"
   if [[ ! -f "$target" ]]; then
-    echo "Downloading $f ..."
-    curl -fsSL -o "$target" "$BASE_URL/$f"
+    for base in "${URLS[@]}"; do
+      echo "Downloading $f from $base ..."
+      if curl -fsSL -o "$target" "$base/$f"; then break; fi
+      rm -f "$target"
+    done
+    if [[ ! -f "$target" ]]; then echo "Could not download $f" >&2; exit 1; fi
   fi
   actual="$(sha256 "$target")"
   if [[ "$actual" != "$expected" ]]; then
