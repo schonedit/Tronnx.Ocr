@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Letölti a PP-OCRv5 ONNX modelleket a Tronnx.Ocr.Models.Latin projekt models/ mappájába,
+# Letölti a PP-OCR ONNX modelleket (v5 mobile detektor, v6 small felismerő) a Tronnx.Ocr.Models.Latin projekt models/ mappájába,
 # és SHA-256 ellenőrzőösszeggel ellenőrzi őket. (macOS régi bash 3.2-vel is fut.)
-# Forrás: a PaddleOCR (Apache 2.0) modelljeinek ONNX-exportja, a Tronnx saját "models-v1" release-éből;
-# ha az nem elérhető, a GreatV/oar-ocr v0.3.0 release-éből (tartalék). A TRONNX_MODELS_URL felülírja mindkettőt.
+# Forrás: a PaddleOCR (Apache 2.0) modelljeinek ONNX-változata, a Tronnx saját "models-v2" release-éből.
+# A TRONNX_MODELS_URL felülírja (pl. saját tükörhöz vagy internet nélküli környezethez).
 set -euo pipefail
 
 if [[ -n "${TRONNX_MODELS_URL:-}" ]]; then
   URLS=("$TRONNX_MODELS_URL")
 else
-  URLS=("https://github.com/schonedit/Tronnx.Ocr/releases/download/models-v1"
-        "https://github.com/GreatV/oar-ocr/releases/download/v0.3.0")
+  URLS=("https://github.com/schonedit/Tronnx.Ocr/releases/download/models-v2")
 fi
 DEST="$(cd "$(dirname "$0")/.." && pwd)/src/Tronnx.Ocr.Models.Latin/models"
 mkdir -p "$DEST"
@@ -21,8 +20,8 @@ sha256() {
 
 for entry in \
   "pp-ocrv5_mobile_det.onnx:1eb7b4f7ab657ebd1c66d5f79bca7497f29768a2e3c15e52daecbba1a8e4a039" \
-  "latin_pp-ocrv5_mobile_rec.onnx:e3a6bfeea1c8a01d6fccfd480a0bd363fd907f8c65931e228bb2736f5c3e142f" \
-  "ppocrv5_latin_dict.txt:ccbcc45730b3fbbd9050c5bc74db6a99067141ef1035e3d14889a84a6b9b1aff"
+  "pp-ocrv6_small_rec.onnx:5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634" \
+  "ppocrv6_dict.txt:b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d"
 do
   f="${entry%%:*}"
   expected="${entry##*:}"

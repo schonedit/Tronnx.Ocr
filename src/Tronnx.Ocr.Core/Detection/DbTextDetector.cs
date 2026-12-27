@@ -5,7 +5,7 @@ using Tronnx.Ocr.Imaging;
 namespace Tronnx.Ocr.Detection;
 
 /// <summary>
-/// Szövegdetektálás a PP-OCRv5 DB modellel. Bemenet: [1, 3, H, W] (H, W 32 többszöröse),
+/// Szövegdetektálás a PP-OCR DB modellel (v5 mobile). Bemenet: [1, 3, H, W] (H, W 32 többszöröse),
 /// kimenet: [1, 1, H, W] valószínűségi térkép (minden pixelre: mennyire „szöveg").
 /// </summary>
 internal sealed class DbTextDetector : IDisposable

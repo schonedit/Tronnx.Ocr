@@ -29,9 +29,10 @@ public sealed class OcrEngineOptions
     /// <summary>
     /// Az ennél kisebb bizonyosságú sorokat vízszintesen nyújtva újra felismerjük (0 = kikapcsolva).
     /// Hosszú, sűrűn szedett soroknál a modell betűket ejthet ki; ezt javítja. Jó minőségű oldalon
-    /// nincs ilyen sor, így ott nem lassít. Alap: 0,95.
+    /// nincs ilyen sor, így ott alig lassít. Alap: 0,98 (a PP-OCRv6 felismerő bizonyossága magasabb,
+    /// mint a v5-é, ezért a v5-ös 0,95 itt kevés sort fogna meg; mérve: a sorok kb. 12%-a kerül újrapróbára).
     /// </summary>
-    public float RetryConfidenceThreshold { get; set; } = 0.95f;
+    public float RetryConfidenceThreshold { get; set; } = 0.98f;
 
     /// <summary>Az újrapróbánál ennyiszeresére nyújtjuk a sort vízszintesen (alap: 1,5).</summary>
     public float RetryStretch { get; set; } = 1.5f;

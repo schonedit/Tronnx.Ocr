@@ -54,13 +54,20 @@ public class EndToEndTests : IClassFixture<EngineFixture>
     public void RetriesSqueezedLines()
     {
         // Szintetikus „rossz szken": félkövér, vastagított, keskenyre összenyomott sorok zajjal.
-        // Újrapróba nélkül a modell itt betűk tucatjait ejti ki (Pythonban mérve: 70% karakterhiba).
-        var page = _engine.Recognize("assets/hu_dense.png");
-        Assert.Contains("Kérjük, hogy a szerződés módosítását legkésőbb péntekig küldje vissza,", page.Text);
-        Assert.Contains("reorganized by client surname rather than by project number. Active", page.Text);
+        // A v5 felismerő itt újrapróba nélkül betűk tucatjait ejtette ki (~70% karakterhiba); a v6 small
+        // már újrapróba nélkül is jól olvassa. Ezért azt ellenőrizzük, hogy az alapbeállítás helyes, és hogy
+        // ha minden sor újrapróbát kap (küszöb 1,0), az újrapróba kódútja sem ront az eredményen.
+        const string hu = "Kérjük, hogy a szerződés módosítását legkésőbb péntekig küldje vissza,";
+        const string en = "reorganized by client surname rather than by project number. Active";
 
-        using var noRetry = OcrEngine.Create(new LatinModelPack(), new OcrEngineOptions { RetryConfidenceThreshold = 0 });
-        Assert.DoesNotContain("Kérjük, hogy a szerződés módosítását legkésőbb péntekig küldje vissza,", noRetry.Recognize("assets/hu_dense.png").Text);
+        var page = _engine.Recognize("assets/hu_dense.png");
+        Assert.Contains(hu, page.Text);
+        Assert.Contains(en, page.Text);
+
+        using var retryAll = OcrEngine.Create(new LatinModelPack(), new OcrEngineOptions { RetryConfidenceThreshold = 1.0f });
+        var retried = retryAll.Recognize("assets/hu_dense.png");
+        Assert.Contains(hu, retried.Text);
+        Assert.Contains(en, retried.Text);
     }
 
     [Fact]

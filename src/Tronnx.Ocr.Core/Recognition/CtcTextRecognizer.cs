@@ -6,7 +6,7 @@ using Tronnx.Ocr.Imaging;
 namespace Tronnx.Ocr.Recognition;
 
 /// <summary>
-/// Szövegsor-felismerés CTC-dekódolással (PP-OCRv5 rec). Bemenet: [N, 3, 48, W],
+/// Szövegsor-felismerés CTC-dekódolással (PP-OCRv5/v6 rec). Bemenet: [N, 3, 48, W],
 /// kimenet: [N, T, C] valószínűségek, ahol T ≈ W/8 időlépés, C = 1 (blank) + szótár (+ szóköz).
 /// </summary>
 internal sealed class CtcTextRecognizer : IDisposable

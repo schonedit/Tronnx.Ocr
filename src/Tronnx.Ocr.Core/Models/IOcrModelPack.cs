@@ -9,7 +9,7 @@ namespace Tronnx.Ocr.Models;
 /// </summary>
 public interface IOcrModelPack
 {
-    /// <summary>Rövid azonosító, pl. "latin-ppocrv5-mobile".</summary>
+    /// <summary>Rövid azonosító, pl. "latin-ppocrv6-small".</summary>
     string Name { get; }
 
     /// <summary>Támogatott nyelvek ISO 639-1 kóddal (tájékoztató jellegű).</summary>

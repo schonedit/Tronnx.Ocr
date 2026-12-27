@@ -1,9 +1,10 @@
 namespace Tronnx.Ocr.Models;
 
 /// <summary>
-/// A gyári modellcsomag: PP-OCRv5 mobile detektor + latin írású felismerő (32 nyelv, köztük a magyar).
-/// Ingyenes, Apache 2.0. A magyar ékezeteket (ő, ű) ismeri, de néha ö/ü-re téveszti –
-/// a pontosabb, finomhangolt magyar modell a Tronnx.Ocr.Pro csomagban lesz.
+/// A gyári modellcsomag: PP-OCRv5 mobile detektor + PP-OCRv6 small felismerő (latin írású nyelvek,
+/// köztük a magyar). Ingyenes, Apache 2.0. A 2.1-től a v6 small felismerő az alap: a magyar ő/ű-hibák
+/// nagyjából feleződtek a v5-höz képest, és sűrű soroknál sem ejt ki betűket. A ritka ű → ü/ú
+/// tévesztésekre a finomhangolt magyar modell a Tronnx.Ocr.Pro csomagban lesz.
 /// </summary>
 public sealed class LatinModelPack : EmbeddedModelPack
 {
@@ -21,7 +22,7 @@ public sealed class LatinModelPack : EmbeddedModelPack
     {
     }
 
-    public override string Name => "latin-ppocrv5-mobile";
+    public override string Name => "latin-ppocrv6-small";
 
     public override IReadOnlyList<string> Languages => SupportedLanguages;
 }

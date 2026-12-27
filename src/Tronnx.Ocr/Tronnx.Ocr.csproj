@@ -5,8 +5,8 @@
   <PropertyGroup>
     <PackageId>Tronnx.Ocr</PackageId>
     <RootNamespace>Tronnx.Ocr</RootNamespace>
-    <Description>Fast, fully offline OCR for .NET on ONNX Runtime (PP-OCRv5). Cross-platform (Windows, Linux, macOS), no native OpenCV. Reads 32 Latin-script languages including Hungarian. Searchable PDF from images or scanned PDFs, with highlighting.</Description>
-    <PackageTags>ocr;onnx;onnxruntime;offline-ocr;text-recognition;text-detection;paddleocr;pp-ocrv5;searchable-pdf;hungarian;magyar</PackageTags>
+    <Description>Fast, fully offline OCR for .NET on ONNX Runtime (PaddleOCR PP-OCRv6 recognition). Cross-platform (Windows, Linux, macOS), no native OpenCV. Reads 32 Latin-script languages including Hungarian. Searchable PDF from images or scanned PDFs, with highlighting.</Description>
+    <PackageTags>ocr;onnx;onnxruntime;offline-ocr;text-recognition;text-detection;paddleocr;pp-ocrv5;pp-ocrv6;searchable-pdf;hungarian;magyar</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

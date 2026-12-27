@@ -1,6 +1,6 @@
 # Tronnx.Ocr
 
-Free, fully offline OCR for .NET that turns scanned documents into **searchable PDFs**, with highlighting, in a few lines of code. It is built on ONNX Runtime and the PP-OCRv5 models.
+Free, fully offline OCR for .NET that turns scanned documents into **searchable PDFs**, with highlighting, in a few lines of code. It is built on ONNX Runtime and the PaddleOCR models (PP-OCRv6 recognition since 2.1).
 
 ```csharp
 using Tronnx.Ocr;
@@ -79,7 +79,7 @@ var options = new OcrEngineOptions
 - Highlights are drawn as opaque yellow: on scanned pages they are burned into the page image, on digital pages they are drawn underneath the text.
 - The invisible text layer is horizontal. On skewed scans and on pages with `/Rotate` 90/270 it may not follow the line exactly. Search and copy still work.
 - Vertical text, multi-column reading order and upside-down scans are not handled yet.
-- The bundled Latin model sometimes confuses Hungarian ő/ű with ö/ü. A fine-tuned Hungarian model is planned for Tronnx.Ocr.Pro.
+- The bundled model still occasionally reads Hungarian ű as ü or ú, and a capital Ő at the start of a line as Ö (2.1 roughly halved these errors compared with 2.0). A fine-tuned Hungarian model is planned for Tronnx.Ocr.Pro.
 
 ## When to use Tronnx.Ocr, and when something else
 
@@ -91,7 +91,7 @@ var options = new OcrEngineOptions
 
 Tronnx.Ocr stands on the shoulders of these open-source projects:
 
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): the PP-OCRv5 detection and recognition models.
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): the PP-OCRv5 detection and PP-OCRv6 recognition models.
 - [PdfPig](https://github.com/UglyToad/PdfPig): reads and writes the PDFs, including the text layer and highlights.
 - [PDFium](https://pdfium.googlesource.com/pdfium/), via [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries): renders scanned PDF pages for OCR.
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) and [SkiaSharp](https://github.com/mono/SkiaSharp): inference and image decoding.
@@ -108,7 +108,7 @@ dotnet run --project samples/Tronnx.Ocr.Cli -- path/to/image.png --bench 10
 
 ## Roadmap
 
-- [x] PP-OCRv5 detection and Latin recognition with pure-C# geometry (no OpenCV)
+- [x] PP-OCRv5 detection and PP-OCRv6 recognition with pure-C# geometry (no OpenCV)
 - [x] Word-level boxes
 - [x] Searchable PDF and highlighting (`Tronnx.Ocr.Pdf`)
 - [x] PDF input (OCR of scanned PDFs)

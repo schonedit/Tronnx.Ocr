@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+- The bundled recognizer is now **PP-OCRv6 small** (detection stays PP-OCRv5 mobile). On our Hungarian and English test images:
+  - Hungarian ő/ű errors roughly halved;
+  - dense or bold lines no longer lose letters, even before the retry;
+  - recognition is about as fast as before.
+- `RetryConfidenceThreshold` default: 0.95 → 0.98, because PP-OCRv6 reports higher confidences than v5.
+- `Tronnx.Ocr.Models.Latin` grows from about 12 MB to about 26 MB. `LatinModelPack.Name` is now `latin-ppocrv6-small`.
+- Recognized text can differ slightly from 2.0.x. To keep the 2.0 results, load the v5 models with `FileModelPack` and set `RetryConfidenceThreshold = 0.95`.
+- `tools/download-models.*` download from the Tronnx `models-v2` release.
+
 ## 2.0.1
 
 Documentation and build maintenance. There are no API or behaviour changes.
