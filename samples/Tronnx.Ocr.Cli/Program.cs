@@ -75,15 +75,17 @@ var page = engine.Recognize(image); // az első futás bemelegítés is (ORT laz
 
 if (bench > 0)
 {
-    double det = 0, rec = 0, total = 0;
+    double det = 0, detModel = 0, rec = 0, recModel = 0, recDecode = 0, total = 0;
     for (int i = 0; i < bench; i++)
     {
-        var p = engine.Recognize(image);
-        det += p.Timings.DetectionMs;
-        rec += p.Timings.RecognitionMs;
-        total += p.Timings.TotalMs;
+        var t = engine.Recognize(image).Timings;
+        det += t.DetectionMs; detModel += t.DetectionInferenceMs;
+        rec += t.RecognitionMs; recModel += t.RecognitionInferenceMs; recDecode += t.RecognitionDecodeMs;
+        total += t.TotalMs;
     }
     Console.WriteLine($"{bench} runs, avg: detection {det / bench:F0} ms, recognition {rec / bench:F0} ms, total {total / bench:F0} ms, lines {page.Lines.Count}");
+    Console.WriteLine($"  detection:   model {detModel / bench:F0} ms + pre/post-processing {(det - detModel) / bench:F0} ms");
+    Console.WriteLine($"  recognition: model {recModel / bench:F0} ms + CTC decoding {recDecode / bench:F0} ms + sampling/other {(rec - recModel - recDecode) / bench:F0} ms");
     return 0;
 }
 

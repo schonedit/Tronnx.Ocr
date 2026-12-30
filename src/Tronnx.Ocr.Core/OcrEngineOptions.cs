@@ -27,6 +27,13 @@ public sealed class OcrEngineOptions
     public int RecognitionBatchSize { get; set; } = 4;
 
     /// <summary>
+    /// Ha nagyobb 0-nál, a felismerő köteg szélességét ennek többszörösére kerekítjük fel. GPU-n
+    /// (főleg DirectML-lel) a minden kötegnél más bemeneti méret lassú, mert a futtató minden új
+    /// méretre újra előkészül; kerekítve a méretek ismétlődnek. CPU-n nincs rá szükség (alap: 0).
+    /// </summary>
+    public int RecognitionWidthStep { get; set; }
+
+    /// <summary>
     /// Az ennél kisebb bizonyosságú sorokat vízszintesen nyújtva újra felismerjük (0 = kikapcsolva).
     /// Hosszú, sűrűn szedett soroknál a modell betűket ejthet ki; ezt javítja. Jó minőségű oldalon
     /// nincs ilyen sor, így ott alig lassít. Alap: 0,98 (a PP-OCRv6 felismerő bizonyossága magasabb,

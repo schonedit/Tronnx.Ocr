@@ -10,8 +10,11 @@ licensed under the Apache License, Version 2.0:
   - PP-OCRv5_mobile_det        (text detection; ONNX conversion, weights unmodified)
   - PP-OCRv6_small_rec         (text recognition; official ONNX release by PaddlePaddle,
                                 https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx)
-  - ppocrv6_dict.txt           (recognition character dictionary, extracted unmodified from
-                                the model's inference.yml)
+                                Modified by Tronnx.Ocr: the output layer keeps only the
+                                classes that can occur in Latin-script text (2,473 of 18,710);
+                                all other weights are unmodified.
+  - ppocrv6_latin_dict.txt     (recognition character dictionary: the model's dictionary from
+                                inference.yml, reduced to the same classes)
 
 This product includes the DejaVu Sans font (Tronnx.Ocr.Pdf, used for the invisible
 text layer; subsets are embedded into generated PDFs). Copyright (c) 2003 by Bitstream, Inc.

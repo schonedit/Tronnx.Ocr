@@ -74,6 +74,65 @@ var options = new OcrEngineOptions
 };
 ```
 
+### Measuring
+
+`page.Timings` reports where the time went: `DetectionMs`, `RecognitionMs` and `TotalMs`, and since 2.2 also how much of that was spent running the models (`DetectionInferenceMs`, `RecognitionInferenceMs`) and decoding (`RecognitionDecodeMs`). The sample CLI prints the same breakdown with `--bench N`.
+
+## Using Tronnx.Ocr in a web service
+
+Three rules keep response times low and predictable:
+
+1. **Create one engine for the whole application.** Loading the models takes about 0.2 s, and the engine is thread-safe, so every request can share it. Never create an engine per request, and never start a new process (for example the CLI) per request.
+2. **Warm it up at startup.** The first recognition is slower, because ONNX Runtime allocates its memory and .NET compiles the code on first use. On a laptop CPU (Ryzen 5 5600H) this costs about 0.2 s on one image and about 2 s on a 4-page PDF. Run one page at startup so that your first real user does not pay for it.
+3. **Limit concurrent OCR jobs.** One recognition already uses all CPU cores. Ten jobs at once do not finish sooner, but each of them becomes slower, and that is how requests run into gateway timeouts. Let a small number run at a time and queue the rest.
+
+A minimal ASP.NET Core example:
+
+```csharp
+using Tronnx.Ocr;
+using Tronnx.Ocr.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. One engine for the whole application.
+builder.Services.AddSingleton(_ => OcrEngine.Create(new LatinModelPack()));
+// 3. At most two OCR jobs at a time; tune this for your server.
+builder.Services.AddSingleton(new SemaphoreSlim(2));
+// 2. Warm-up at startup.
+builder.Services.AddHostedService<OcrWarmUp>();
+
+var app = builder.Build();
+
+app.MapPost("/ocr", async (IFormFile file, OcrEngine engine, SemaphoreSlim gate, CancellationToken ct) =>
+{
+    using var image = new MemoryStream();
+    await file.CopyToAsync(image, ct);
+    image.Position = 0;
+
+    await gate.WaitAsync(ct);
+    try
+    {
+        var page = await Task.Run(() => engine.Recognize(image), ct);
+        return Results.Ok(new { page.Text, page.Timings.TotalMs });
+    }
+    finally
+    {
+        gate.Release();
+    }
+}).DisableAntiforgery();
+
+app.Run();
+
+sealed class OcrWarmUp(OcrEngine engine) : IHostedService
+{
+    // Any typical page you ship with the app; a blank image would not warm up the recognizer.
+    public Task StartAsync(CancellationToken ct) => Task.Run(() => engine.Recognize("warmup.png"), ct);
+    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+}
+```
+
+In serverless hosting (Azure Functions, AWS Lambda) every cold start pays the model loading and the warm-up again. Keep an instance warm, or use an always-on plan, if your requests have a tight time limit.
+
 ## Known limitations
 
 - Highlights are drawn as opaque yellow: on scanned pages they are burned into the page image, on digital pages they are drawn underneath the text.

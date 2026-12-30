@@ -90,10 +90,10 @@ public sealed class OcrEngine : IDisposable
         ArgumentNullException.ThrowIfNull(image);
         var sw = Stopwatch.StartNew();
 
-        var boxes = _detector.Detect(image);
+        var boxes = _detector.Detect(image, out double detInferenceMs);
         double detMs = sw.Elapsed.TotalMilliseconds;
 
-        var lines = _recognizer.Recognize(image, boxes);
+        var lines = _recognizer.Recognize(image, boxes, out double recInferenceMs, out double recDecodeMs);
         double recMs = sw.Elapsed.TotalMilliseconds - detMs;
 
         var kept = lines
@@ -101,7 +101,12 @@ public sealed class OcrEngine : IDisposable
             .Select(l => l with { Box = l.Box.ClampTo(image.Width, image.Height) });
         var ordered = ReadingOrder.Sort(kept);
 
-        return new OcrPage(image.Width, image.Height, ordered, new OcrTimings(detMs, recMs, sw.Elapsed.TotalMilliseconds));
+        return new OcrPage(image.Width, image.Height, ordered, new OcrTimings(detMs, recMs, sw.Elapsed.TotalMilliseconds)
+        {
+            DetectionInferenceMs = detInferenceMs,
+            RecognitionInferenceMs = recInferenceMs,
+            RecognitionDecodeMs = recDecodeMs,
+        });
     }
 
     /// <summary>Kényelmi metódus: csak a szöveg.</summary>

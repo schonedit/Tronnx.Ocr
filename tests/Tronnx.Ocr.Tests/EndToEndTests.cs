@@ -51,6 +51,27 @@ public class EndToEndTests : IClassFixture<EngineFixture>
     }
 
     [Fact]
+    public void ReportsDetailedTimings()
+    {
+        var t = _engine.Recognize("assets/hu_test.png").Timings;
+        Assert.True(t.DetectionInferenceMs > 0 && t.DetectionInferenceMs <= t.DetectionMs);
+        Assert.True(t.RecognitionInferenceMs > 0);
+        Assert.True(t.RecognitionDecodeMs >= 0);
+        Assert.True(t.RecognitionInferenceMs + t.RecognitionDecodeMs <= t.RecognitionMs);
+    }
+
+    [Fact]
+    public void WidthStepKeepsTheText()
+    {
+        // A GPU-hoz szánt méretkerekítés csak több jobb oldali kitöltést ad; a szöveg nem változhat érdemben.
+        using var stepped = OcrEngine.Create(new LatinModelPack(), new OcrEngineOptions { RecognitionWidthStep = 320 });
+        var page = stepped.Recognize("assets/hu_test.png");
+        Assert.Equal(5, page.Lines.Count);
+        Assert.Contains("Tisztelt Ügyfelünk! Értesítjük, hogy a szerződése", page.Text);
+        Assert.Contains("Fizetendő összeg: 12 345 Ft.", page.Text);
+    }
+
+    [Fact]
     public void RetriesSqueezedLines()
     {
         // Szintetikus „rossz szken": félkövér, vastagított, keskenyre összenyomott sorok zajjal.

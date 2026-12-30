@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0
+
+### Changed
+- **Faster recognition.** The recognizer's output layer now covers only characters that can occur in Latin-script text. Chinese, Japanese, Korean, Cyrillic, Arabic and similar scripts were removed; Latin letters with diacritics, Greek, digits, punctuation and symbols stay (18,710 → 2,473 classes).
+  - On a dense 4-page scanned PDF (Ryzen 5 5600H, CPU) recognition is about 13% faster, and a page is about 14% faster in total.
+  - The recognized text is the same.
+  - `Tronnx.Ocr.Models.Latin` shrinks from about 26 MB to about 18 MB.
+- `tools/download-models.*` download from the Tronnx `models-v3` release.
+
+### Added
+- `OcrTimings.DetectionInferenceMs`, `RecognitionInferenceMs` and `RecognitionDecodeMs` show how much time the models and the decoding take. The CLI prints them with `--bench`.
+- `OcrEngineOptions.RecognitionWidthStep` rounds the width of each recognition batch up to a multiple of this value. It is off by default and meant for GPU execution providers, where repeated input sizes avoid re-preparing the model.
+- README: a "Using Tronnx.Ocr in a web service" section (one shared engine, warm-up at startup, limiting concurrent jobs, with an ASP.NET Core example).
+
 ## 2.1.0
 
 ### Changed

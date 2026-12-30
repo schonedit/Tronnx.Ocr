@@ -7,7 +7,17 @@ public sealed record OcrWord(string Text, float Confidence, Quad Box);
 public sealed record OcrLine(string Text, float Confidence, Quad Box, IReadOnlyList<OcrWord> Words);
 
 /// <summary>Az egyes lépések ideje ezredmásodpercben – mérésekhez és optimalizáláshoz.</summary>
-public sealed record OcrTimings(double DetectionMs, double RecognitionMs, double TotalMs);
+public sealed record OcrTimings(double DetectionMs, double RecognitionMs, double TotalMs)
+{
+    /// <summary>A detektálásból ennyi a modell futása (ONNX Runtime); a többi elő- és utófeldolgozás.</summary>
+    public double DetectionInferenceMs { get; init; }
+
+    /// <summary>A felismerésből ennyi a modell futása (ONNX Runtime), az újrapróbával együtt.</summary>
+    public double RecognitionInferenceMs { get; init; }
+
+    /// <summary>A felismerésből ennyi a CTC-dekódolás (a modell kimenetének szöveggé alakítása).</summary>
+    public double RecognitionDecodeMs { get; init; }
+}
 
 /// <summary>Egy kép (oldal) teljes OCR-eredménye, olvasási sorrendben.</summary>
 public sealed class OcrPage

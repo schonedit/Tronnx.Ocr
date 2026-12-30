@@ -23,6 +23,12 @@ internal sealed class CtcTextRecognizer : IDisposable
     private readonly int _parallelism;
     private readonly float _retryThreshold;
     private readonly float _retryStretch;
+    private readonly int _widthStep;
+
+    // Mérés: a modellfutás és a dekódolás ideje (Stopwatch-tick). Hívásonként külön példány, így a motor
+    // párhuzamos használatakor (több kérés egyszerre) sem keverednek az idők; párhuzamos felismerésnél
+    // a kötegek az Interlocked-del adják össze.
+    private sealed class Stats { public long InferenceTicks, DecodeTicks; }
 
     public CtcTextRecognizer(InferenceSession session, IReadOnlyList<string> dictionary, OcrEngineOptions options, int parallelism)
     {
@@ -33,6 +39,7 @@ internal sealed class CtcTextRecognizer : IDisposable
         _parallelism = Math.Max(1, parallelism);
         _retryThreshold = options.RetryConfidenceThreshold;
         _retryStretch = Math.Max(1f, options.RetryStretch);
+        _widthStep = Math.Max(0, options.RecognitionWidthStep);
 
         var inDims = session.InputMetadata[_inputName].Dimensions; // [-1, 3, 48, -1]
         _height = inDims.Length == 4 && inDims[2] > 0 ? inDims[2] : 48;
@@ -52,12 +59,27 @@ internal sealed class CtcTextRecognizer : IDisposable
     }
 
     public OcrLine[] Recognize(BgrImage image, IReadOnlyList<Quad> boxes)
+        => Recognize(image, boxes, out _, out _);
+
+    public OcrLine[] Recognize(BgrImage image, IReadOnlyList<Quad> boxes, out double inferenceMs, out double decodeMs)
+    {
+        var stats = new Stats();
+        var lines = RecognizeCore(image, boxes, stats);
+        inferenceMs = TimeSpan.FromTicks(ToTimeSpanTicks(stats.InferenceTicks)).TotalMilliseconds;
+        decodeMs = TimeSpan.FromTicks(ToTimeSpanTicks(stats.DecodeTicks)).TotalMilliseconds;
+        return lines;
+    }
+
+    private static long ToTimeSpanTicks(long stopwatchTicks)
+        => (long)(stopwatchTicks * ((double)TimeSpan.TicksPerSecond / System.Diagnostics.Stopwatch.Frequency));
+
+    private OcrLine[] RecognizeCore(BgrImage image, IReadOnlyList<Quad> boxes, Stats stats)
     {
         var results = new OcrLine[boxes.Count];
         if (boxes.Count == 0)
             return results;
 
-        RunAll(image, boxes, Widths(boxes, 1f), results);
+        RunAll(image, boxes, Widths(boxes, 1f), results, stats);
 
         // Újrapróba: a hosszú, sűrűn szedett soroknál (keskeny vagy félkövér betű, rossz szken) 48 px
         // magasra méretezve karakterenként túl kevés CTC-időlépés jut, és a modell betűket ejt ki
@@ -76,7 +98,7 @@ internal sealed class CtcTextRecognizer : IDisposable
             {
                 var retryBoxes = low.Select(i => boxes[i]).ToArray();
                 var retried = new OcrLine[retryBoxes.Length];
-                RunAll(image, retryBoxes, Widths(retryBoxes, _retryStretch), retried);
+                RunAll(image, retryBoxes, Widths(retryBoxes, _retryStretch), retried, stats);
                 for (int k = 0; k < low.Count; k++)
                     if (retried[k].Confidence > results[low[k]].Confidence)
                         results[low[k]] = retried[k];
@@ -97,7 +119,7 @@ internal sealed class CtcTextRecognizer : IDisposable
         return widths;
     }
 
-    private void RunAll(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, OcrLine[] results)
+    private void RunAll(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, OcrLine[] results, Stats stats)
     {
         // Rendezés szélesség szerint, hogy egy kötegbe hasonló hosszú sorok kerüljenek → kevesebb kitöltés.
         var order = Enumerable.Range(0, boxes.Count).OrderBy(i => widths[i]).ToArray();
@@ -107,7 +129,7 @@ internal sealed class CtcTextRecognizer : IDisposable
             for (int start = 0; start < order.Length; start += _batchSize)
             {
                 int n = Math.Min(_batchSize, order.Length - start);
-                RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results);
+                RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results, stats);
             }
             return;
         }
@@ -130,15 +152,17 @@ internal sealed class CtcTextRecognizer : IDisposable
             start =>
             {
                 int n = Math.Min(size, order.Length - start);
-                RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results);
+                RecognizeBatch(image, boxes, widths, order.AsSpan(start, n), results, stats);
             });
     }
 
-    private void RecognizeBatch(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, ReadOnlySpan<int> batch, OcrLine[] results)
+    private void RecognizeBatch(BgrImage image, IReadOnlyList<Quad> boxes, int[] widths, ReadOnlySpan<int> batch, OcrLine[] results, Stats stats)
     {
         int batchWidth = MinBatchWidth;
         foreach (int i in batch)
             batchWidth = Math.Max(batchWidth, widths[i]);
+        if (_widthStep > 0)
+            batchWidth = (batchWidth + _widthStep - 1) / _widthStep * _widthStep;
 
         int plane = _height * batchWidth;
         int itemSize = 3 * plane;
@@ -163,7 +187,10 @@ internal sealed class CtcTextRecognizer : IDisposable
             using var input = OrtValue.CreateTensorValueFromMemory(OrtMemoryInfo.DefaultInstance,
                 buffer.AsMemory(0, total), new long[] { batch.Length, 3, _height, batchWidth });
             using var runOptions = new RunOptions();
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             using var outputs = _session.Run(runOptions, new[] { _inputName }, new[] { input }, new[] { _outputName });
+            long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+            Interlocked.Add(ref stats.InferenceTicks, t1 - t0);
 
             var probs = outputs[0].GetTensorDataAsSpan<float>();
             var shape = outputs[0].GetTensorTypeAndShape().Shape; // [N, T, C]
@@ -175,6 +202,7 @@ internal sealed class CtcTextRecognizer : IDisposable
                 int i = batch[k];
                 results[i] = Decode(probs.Slice(k * steps * classes, steps * classes), steps, classes, stride, widths[i], boxes[i]);
             }
+            Interlocked.Add(ref stats.DecodeTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t1);
         }
         finally
         {

@@ -9,8 +9,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>2.1.0</Version>
-    <PackageReleaseNotes>2.1.0: the bundled recognizer is now PP-OCRv6 small (detection stays PP-OCRv5 mobile). Hungarian ő/ű errors roughly halved; dense lines no longer lose letters. RetryConfidenceThreshold default 0.98. The models package grows to about 26 MB. See https://github.com/schonedit/Tronnx.Ocr/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <Version>2.2.0</Version>
+    <PackageReleaseNotes>2.2.0: faster recognition (the output layer is reduced to Latin-script characters; same text, about 13% faster, models package about 18 MB), detailed timings (model vs. decoding), RecognitionWidthStep option for GPU providers, and a README section on using the engine in a web service. See https://github.com/schonedit/Tronnx.Ocr/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Edit Schönperger</Authors>
     <Company>Edit Schönperger</Company>
     <Copyright>Copyright © 2025-2026 Edit Schönperger</Copyright>

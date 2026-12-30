@@ -25,7 +25,9 @@ internal sealed class DbTextDetector : IDisposable
         _post = new DbPostProcessor(options.DetectionThreshold, options.BoxThreshold, options.UnclipRatio);
     }
 
-    public List<Quad> Detect(BgrImage image)
+    public List<Quad> Detect(BgrImage image) => Detect(image, out _);
+
+    public List<Quad> Detect(BgrImage image, out double inferenceMs)
     {
         // --- Előfeldolgozás: a hosszabb oldal legfeljebb _maxSideLength, mindkét oldal 32 többszöröse ---
         float ratio = MathF.Min(1f, (float)_maxSideLength / Math.Max(image.Width, image.Height));
@@ -47,7 +49,9 @@ internal sealed class DbTextDetector : IDisposable
             using var input = OrtValue.CreateTensorValueFromMemory(OrtMemoryInfo.DefaultInstance,
                 buffer.AsMemory(0, plane * 3), new long[] { 1, 3, dh, dw });
             using var runOptions = new RunOptions();
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             using var outputs = _session.Run(runOptions, new[] { _inputName }, new[] { input }, new[] { _outputName });
+            inferenceMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
 
             var probMap = outputs[0].GetTensorDataAsSpan<float>();
             var shape = outputs[0].GetTensorTypeAndShape().Shape; // [1, 1, H, W]

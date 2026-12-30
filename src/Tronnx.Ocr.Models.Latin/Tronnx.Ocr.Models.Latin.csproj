@@ -10,12 +10,12 @@
   <!-- A modellfájlok nincsenek a gitben: tools/download-models.(ps1|sh) tölti le őket ide. -->
   <ItemGroup>
     <EmbeddedResource Include="models/pp-ocrv5_mobile_det.onnx" LogicalName="Tronnx.Models.Latin.det.onnx" />
-    <EmbeddedResource Include="models/pp-ocrv6_small_rec.onnx" LogicalName="Tronnx.Models.Latin.rec.onnx" />
-    <EmbeddedResource Include="models/ppocrv6_dict.txt" LogicalName="Tronnx.Models.Latin.dict.txt" />
+    <EmbeddedResource Include="models/pp-ocrv6_small_rec_latin.onnx" LogicalName="Tronnx.Models.Latin.rec.onnx" />
+    <EmbeddedResource Include="models/ppocrv6_latin_dict.txt" LogicalName="Tronnx.Models.Latin.dict.txt" />
   </ItemGroup>
 
   <Target Name="CheckModelsPresent" BeforeTargets="BeforeBuild">
-    <Error Condition="!Exists('models/pp-ocrv5_mobile_det.onnx') Or !Exists('models/pp-ocrv6_small_rec.onnx') Or !Exists('models/ppocrv6_dict.txt')"
+    <Error Condition="!Exists('models/pp-ocrv5_mobile_det.onnx') Or !Exists('models/pp-ocrv6_small_rec_latin.onnx') Or !Exists('models/ppocrv6_latin_dict.txt')"
            Text="Model files missing. Run tools/download-models.ps1 (Windows) or tools/download-models.sh (Linux/macOS) from the repository root first." />
   </Target>
 
